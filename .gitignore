@@ -1,0 +1,15 @@
+bin/
+obj/
+.vs/
+.vscode/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.dotCover
+*.ncrunch*
+*.sqlite
+*.db
+*.log
+*.DS_Store
+.env

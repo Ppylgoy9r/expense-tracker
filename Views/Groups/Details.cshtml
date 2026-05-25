@@ -1,0 +1,205 @@
+@model GroupDetailsViewModel
+@{
+    ViewData["Title"] = Model.Group.Name;
+    var currency = System.Globalization.CultureInfo.GetCultureInfo("en-IN");
+}
+
+<section class="detail-hero">
+    <div>
+        <a class="back-link" asp-action="Index">Back to groups</a>
+        <p class="eyebrow">Group ledger</p>
+        <h1>@Model.Group.Name</h1>
+        <p>@(string.IsNullOrWhiteSpace(Model.Group.Purpose) ? "Track every shared expense and settle with fewer transfers." : Model.Group.Purpose)</p>
+    </div>
+    <div class="metric-strip">
+        <div>
+            <span>Total spend</span>
+            <strong>@Model.TotalSpend.ToString("C", currency)</strong>
+        </div>
+        <div>
+            <span>Members</span>
+            <strong>@Model.Group.Members.Count</strong>
+        </div>
+        <div>
+            <span>Expenses</span>
+            <strong>@Model.Group.Expenses.Count</strong>
+        </div>
+        <a class="export-link" asp-action="ExportCsv" asp-route-id="@Model.Group.Id">Export CSV</a>
+    </div>
+</section>
+
+<section class="workspace-grid">
+    <div class="panel">
+        <div class="panel-title">
+            <h2>Add member</h2>
+        </div>
+        <form asp-action="AddMember" method="post" class="stack-form">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="groupId" value="@Model.Group.Id" />
+            <label>
+                Name
+                <input asp-for="AddMember.Name" placeholder="Member name" required />
+            </label>
+            <label>
+                Email
+                <input asp-for="AddMember.Email" placeholder="name@example.com" />
+            </label>
+            <button class="button primary" type="submit">Add member</button>
+        </form>
+    </div>
+
+    <div class="panel wide">
+        <div class="panel-title">
+            <h2>Add expense</h2>
+        </div>
+        @if (Model.Group.Members.Count == 0)
+        {
+            <p class="muted">Add members before recording expenses.</p>
+        }
+        else
+        {
+            <form asp-action="AddExpense" method="post" class="expense-form">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="groupId" value="@Model.Group.Id" />
+                <label>
+                    Title
+                    <input asp-for="AddExpense.Title" placeholder="Dinner, cab, hotel" required />
+                </label>
+                <label>
+                    Amount
+                    <input asp-for="AddExpense.Amount" type="number" min="0.01" step="0.01" placeholder="0.00" required />
+                </label>
+                <label>
+                    Paid by
+                    <select asp-for="AddExpense.PaidByMemberId" required>
+                        @foreach (var member in Model.Group.Members)
+                        {
+                            <option value="@member.Id">@member.Name</option>
+                        }
+                    </select>
+                </label>
+                <label>
+                    Category
+                    <select asp-for="AddExpense.Category">
+                        <option>General</option>
+                        <option>Food</option>
+                        <option>Travel</option>
+                        <option>Stay</option>
+                        <option>Shopping</option>
+                        <option>Office</option>
+                    </select>
+                </label>
+                <label>
+                    Date
+                    <input asp-for="AddExpense.ExpenseDate" type="date" />
+                </label>
+                <fieldset class="participant-box">
+                    <legend>Split equally between</legend>
+                    <button class="button ghost small" type="button" data-select-all>All</button>
+                    <div class="checks">
+                        @foreach (var member in Model.Group.Members)
+                        {
+                            <label>
+                                <input type="checkbox" name="AddExpense.ParticipantMemberIds" value="@member.Id" checked />
+                                <span>@member.Name</span>
+                            </label>
+                        }
+                    </div>
+                </fieldset>
+                <button class="button primary" type="submit">Record expense</button>
+            </form>
+        }
+    </div>
+</section>
+
+<section class="workspace-grid">
+    <div class="panel">
+        <div class="panel-title">
+            <h2>Balances</h2>
+        </div>
+        <div class="balance-list">
+            @foreach (var balance in Model.Balances)
+            {
+                <div class="balance-row">
+                    <span>@balance.Name</span>
+                    <strong class="@(balance.Net >= 0 ? "positive" : "negative")">@balance.Net.ToString("C", currency)</strong>
+                    <small>Paid @balance.Paid.ToString("C", currency) · owes @balance.Owes.ToString("C", currency)</small>
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="panel">
+        <div class="panel-title">
+            <h2>Settlement plan</h2>
+        </div>
+        @if (Model.SettlementPlan.Count == 0)
+        {
+            <p class="muted">Everyone is settled.</p>
+        }
+        else
+        {
+            <div class="settlement-list">
+                @foreach (var item in Model.SettlementPlan)
+                {
+                    <div class="settlement-row">
+                        <span>@item.From</span>
+                        <b>pays</b>
+                        <span>@item.To</span>
+                        <strong>@item.Amount.ToString("C", currency)</strong>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+</section>
+
+<section class="panel full">
+    <div class="panel-title">
+        <h2>Expense history</h2>
+    </div>
+    @if (Model.Group.Expenses.Count == 0)
+    {
+        <p class="muted">No expenses yet.</p>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Expense</th>
+                        <th>Paid by</th>
+                        <th>Split between</th>
+                        <th>Amount</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var expense in Model.Group.Expenses)
+                    {
+                        <tr>
+                            <td>@expense.ExpenseDate.ToString("dd MMM yyyy")</td>
+                            <td>
+                                <strong>@expense.Title</strong>
+                                <small>@expense.Category</small>
+                            </td>
+                            <td>@expense.PaidByMember?.Name</td>
+                            <td>@string.Join(", ", expense.Shares.Select(share => share.Member?.Name))</td>
+                            <td>@expense.Amount.ToString("C", currency)</td>
+                            <td>
+                                <form asp-action="DeleteExpense" method="post">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="groupId" value="@Model.Group.Id" />
+                                    <input type="hidden" name="expenseId" value="@expense.Id" />
+                                    <button class="icon-action" type="submit" title="Delete expense">Delete</button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

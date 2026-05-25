@@ -1,0 +1,66 @@
+@model IReadOnlyList<SplitGroup>
+@{
+    ViewData["Title"] = "Groups";
+}
+
+<section class="hero">
+    <div>
+        <p class="eyebrow">TCS-inspired expense workspace</p>
+        <h1>Generate fair splits and settle group spends faster.</h1>
+        <p class="hero-copy">Create a group, add members, record spends, and get a precise settlement plan backed by PostgreSQL.</p>
+    </div>
+    <form class="create-panel" asp-action="Create" method="post">
+        @Html.AntiForgeryToken()
+        <label>
+            Group name
+            <input name="name" placeholder="Weekend trip" maxlength="80" required />
+        </label>
+        <label>
+            Purpose
+            <input name="purpose" placeholder="Food, travel, rent, project event" maxlength="200" />
+        </label>
+        <button class="button primary" type="submit">Create group</button>
+    </form>
+</section>
+
+<section class="section-head">
+    <div>
+        <p class="eyebrow">Active ledgers</p>
+        <h2>Groups</h2>
+    </div>
+</section>
+
+@if (Model.Count == 0)
+{
+    <section class="empty-state">
+        <h2>No groups yet</h2>
+        <p>Create your first group to start adding expenses and settlement suggestions.</p>
+    </section>
+}
+else
+{
+    <section class="group-grid">
+        @foreach (var group in Model)
+        {
+            <a class="group-card" asp-action="Details" asp-route-id="@group.Id">
+                <span class="card-accent"></span>
+                <h3>@group.Name</h3>
+                <p>@(string.IsNullOrWhiteSpace(group.Purpose) ? "Shared expense group" : group.Purpose)</p>
+                <dl>
+                    <div>
+                        <dt>Members</dt>
+                        <dd>@group.Members.Count</dd>
+                    </div>
+                    <div>
+                        <dt>Expenses</dt>
+                        <dd>@group.Expenses.Count</dd>
+                    </div>
+                    <div>
+                        <dt>Total</dt>
+                        <dd>@group.Expenses.Sum(expense => expense.Amount).ToString("C", System.Globalization.CultureInfo.GetCultureInfo("en-IN"))</dd>
+                    </div>
+                </dl>
+            </a>
+        }
+    </section>
+}
